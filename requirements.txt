@@ -1,0 +1,32 @@
+# Core Framework
+pipecat-ai[twilio,fastapi,deepgram,openai,cartesia]>=0.0.40
+
+# Web Framework
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+websockets>=12.0
+
+# Twilio Integration
+twilio>=8.12.0
+
+# AI Services
+openai>=1.0.0
+deepgram-sdk>=3.0.0
+
+# Optional TTS Services (choose one)
+cartesia>=1.0.0
+elevenlabs>=0.2.26
+
+# Environment Management
+python-dotenv>=1.0.0
+
+# Logging and Utilities
+loguru>=0.7.0
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+
+# Development Tools (optional)
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+black>=23.0.0
+flake8>=6.0.0

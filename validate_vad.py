@@ -16,34 +16,34 @@ def simulate_vad_config() -> Dict[str, Any]:
     # Simulate environment variables with different conversation styles
     conversation_styles = {
         "quick_response": {
-            "VAD_SPEECH_TIMEOUT_SECONDS": "2.0",
-            "VAD_SILENCE_TIMEOUT_SECONDS": "0.8", 
-            "VAD_MIN_SPEECH_DURATION": "0.2",
-            "VAD_CONFIDENCE_THRESHOLD": "0.8",
+            "VAD_CONFIDENCE": "0.8",
+            "VAD_START_SECS": "0.1",
+            "VAD_STOP_SECS": "0.8", 
+            "VAD_MIN_VOLUME": "0.5",
             "description": "Quick responses - may interrupt natural pauses"
         },
         
         "natural_default": {
-            "VAD_SPEECH_TIMEOUT_SECONDS": "3.0",
-            "VAD_SILENCE_TIMEOUT_SECONDS": "1.5",  # New improved default!
-            "VAD_MIN_SPEECH_DURATION": "0.3", 
-            "VAD_CONFIDENCE_THRESHOLD": "0.8",
+            "VAD_CONFIDENCE": "0.7",
+            "VAD_START_SECS": "0.2",
+            "VAD_STOP_SECS": "1.5",  # New improved default!
+            "VAD_MIN_VOLUME": "0.6", 
             "description": "Natural conversation flow (RECOMMENDED)"
         },
         
         "thoughtful_formal": {
-            "VAD_SPEECH_TIMEOUT_SECONDS": "4.0",
-            "VAD_SILENCE_TIMEOUT_SECONDS": "2.5",
-            "VAD_MIN_SPEECH_DURATION": "0.4",
-            "VAD_CONFIDENCE_THRESHOLD": "0.7",
+            "VAD_CONFIDENCE": "0.7",
+            "VAD_START_SECS": "0.3",
+            "VAD_STOP_SECS": "2.5",
+            "VAD_MIN_VOLUME": "0.6",
             "description": "Thoughtful responses for formal conversations"
         },
         
         "interview_style": {
-            "VAD_SPEECH_TIMEOUT_SECONDS": "5.0", 
-            "VAD_SILENCE_TIMEOUT_SECONDS": "3.0",
-            "VAD_MIN_SPEECH_DURATION": "0.5",
-            "VAD_CONFIDENCE_THRESHOLD": "0.7",
+            "VAD_CONFIDENCE": "0.6", 
+            "VAD_START_SECS": "0.3",
+            "VAD_STOP_SECS": "3.0",
+            "VAD_MIN_VOLUME": "0.6",
             "description": "Interview-style with longer thinking time"
         }
     }
@@ -61,14 +61,14 @@ def demonstrate_timing_comparison():
     print("   silence_timeout_seconds = 0.5  ← TOO FAST, interrupts speakers")
     print("   min_speech_duration = N/A (not configurable)")
     
-    print("\n✅ NEW CONFIGURABLE VALUES (Default):")
-    print("   VAD_SPEECH_TIMEOUT_SECONDS = 3.0")
-    print("   VAD_SILENCE_TIMEOUT_SECONDS = 1.5  ← 3x LONGER, more natural!")
-    print("   VAD_MIN_SPEECH_DURATION = 0.3")
-    print("   VAD_CONFIDENCE_THRESHOLD = 0.8")
+    print("\n✅ NEW CONFIGURABLE VALUES (Default - SileroVADAnalyzer + VADParams):")
+    print("   VAD_CONFIDENCE = 0.7")
+    print("   VAD_START_SECS = 0.2") 
+    print("   VAD_STOP_SECS = 1.5  ← NEARLY 2x LONGER than 0.8s default!")
+    print("   VAD_MIN_VOLUME = 0.6")
     
-    print(f"\n🎯 IMPROVEMENT: LLM now waits 1.5s (vs 0.5s) before responding")
-    print(f"   This prevents interrupting natural conversation pauses!")
+    print(f"\n🎯 IMPROVEMENT: LLM now waits 1.5s (vs 0.8s default) before responding")
+    print(f"   Using correct Pipecat API with SileroVADAnalyzer + VADParams!")
 
 def demonstrate_conversation_styles():
     """Show different conversation style configurations."""
@@ -79,18 +79,19 @@ def demonstrate_conversation_styles():
     styles = simulate_vad_config()
     
     for style_name, config in styles.items():
-        silence_timeout = float(config["VAD_SILENCE_TIMEOUT_SECONDS"])
+        stop_secs = float(config["VAD_STOP_SECS"])
         
         print(f"\n📝 {style_name.upper().replace('_', ' ')}")
         print(f"   Description: {config['description']}")
-        print(f"   Silence Timeout: {silence_timeout}s")
-        print(f"   Speech Timeout: {config['VAD_SPEECH_TIMEOUT_SECONDS']}s")
-        print(f"   Min Duration: {config['VAD_MIN_SPEECH_DURATION']}s")
+        print(f"   Stop Timeout: {stop_secs}s")
+        print(f"   Confidence: {config['VAD_CONFIDENCE']}")
+        print(f"   Start Delay: {config['VAD_START_SECS']}s")
+        print(f"   Min Volume: {config['VAD_MIN_VOLUME']}")
         
         # Show timing analysis
-        if silence_timeout <= 1.0:
+        if stop_secs <= 1.0:
             print("   ⚡ Fast response - good for quick interactions")
-        elif silence_timeout <= 2.0:
+        elif stop_secs <= 2.0:
             print("   🎯 Balanced timing - natural conversation")
         else:
             print("   🤔 Thoughtful pauses - formal/interview style")
@@ -103,23 +104,26 @@ def validate_configuration_files():
     
     files_to_check = {
         "config.py": [
-            "vad_speech_timeout_seconds",
-            "vad_silence_timeout_seconds", 
-            "vad_min_speech_duration",
+            "vad_confidence",
+            "vad_start_secs", 
+            "vad_stop_secs",
+            "vad_min_volume",
             "def validate_vad_config"
         ],
         ".env.template": [
-            "VAD_SPEECH_TIMEOUT_SECONDS",
-            "VAD_SILENCE_TIMEOUT_SECONDS",
-            "VAD_MIN_SPEECH_DURATION"
+            "VAD_CONFIDENCE",
+            "VAD_START_SECS",
+            "VAD_STOP_SECS",
+            "VAD_MIN_VOLUME"
         ],
         "voice_pipeline.py": [
-            "self.config.vad_silence_timeout_seconds",
-            "Configuring VAD with timing"
+            "SileroVADAnalyzer",
+            "VADParams",
+            "self.config.vad_stop_secs"
         ],
         "README.md": [
             "Turn Detection & Conversation Tuning",
-            "VAD_SILENCE_TIMEOUT_SECONDS"
+            "VAD_STOP_SECS"
         ]
     }
     
@@ -210,13 +214,13 @@ def main():
     
     if config_valid:
         print("✅ All configuration files updated successfully")
-        print("✅ VAD timing is now fully configurable")
-        print("✅ Default silence timeout increased from 0.5s to 1.5s") 
+        print("✅ Using correct Pipecat API: SileroVADAnalyzer + VADParams")
+        print("✅ Default stop timeout increased from 0.8s to 1.5s") 
         print("✅ Multiple conversation styles supported")
         print("✅ Comprehensive validation and documentation")
         
         print(f"\n🚀 READY TO USE!")
-        print(f"   1. Set your preferred VAD_SILENCE_TIMEOUT_SECONDS in .env")
+        print(f"   1. Set your preferred VAD_STOP_SECS in .env")
         print(f"   2. Start the server: python main.py")
         print(f"   3. Make calls with improved turn detection!")
         

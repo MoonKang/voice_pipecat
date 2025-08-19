@@ -92,40 +92,40 @@ WEBSOCKET_URL=wss://your-domain.com/media-stream
 Control how long the AI waits before responding using Voice Activity Detection (VAD) timing parameters:
 
 ```env
-# Voice Activity Detection (VAD) Timing Configuration
-VAD_SPEECH_TIMEOUT_SECONDS=3.0      # Max duration of continuous speech
-VAD_SILENCE_TIMEOUT_SECONDS=1.5     # How long to wait in silence before responding  
-VAD_MIN_SPEECH_DURATION=0.3         # Minimum speech length to process
-VAD_CONFIDENCE_THRESHOLD=0.8         # Voice detection sensitivity (0.1-1.0)
+# Voice Activity Detection (VAD) Configuration - SileroVADAnalyzer with VADParams
+VAD_CONFIDENCE=0.7       # Voice detection confidence threshold (0.1-1.0)
+VAD_START_SECS=0.2       # Delay before starting voice detection (0.0-2.0 seconds)
+VAD_STOP_SECS=1.5        # How long to wait in silence before responding (KEY PARAMETER!)  
+VAD_MIN_VOLUME=0.6       # Minimum volume threshold for voice detection (0.0-1.0)
 ```
 
-**Key Parameter: `VAD_SILENCE_TIMEOUT_SECONDS`**
+**Key Parameter: `VAD_STOP_SECS`** (replaces VAD_SILENCE_TIMEOUT_SECONDS)
 - **0.5-0.8s**: Quick responses (may interrupt natural pauses)
-- **1.5s** (default): Natural conversation flow
+- **1.5s** (default): Natural conversation flow - **IMPROVED from 0.8s default**
 - **2.0-2.5s**: Thoughtful responses (formal conversations)
 - **3.0s+**: Interview-style with longer thinking time
 
 **Conversation Style Presets:**
 ```env
 # Quick Response Style
-VAD_SILENCE_TIMEOUT_SECONDS=0.8
+VAD_STOP_SECS=0.5
 
-# Natural Conversation (Default)
-VAD_SILENCE_TIMEOUT_SECONDS=1.5
+# Natural Conversation (Default - IMPROVED!)
+VAD_STOP_SECS=1.5
 
 # Formal/Interview Style  
-VAD_SILENCE_TIMEOUT_SECONDS=2.5
+VAD_STOP_SECS=2.5
 
 # Deep Thinking Style
-VAD_SILENCE_TIMEOUT_SECONDS=3.0
+VAD_STOP_SECS=3.0
 ```
 
 **Other Parameters:**
-- `VAD_SPEECH_TIMEOUT_SECONDS`: Prevents cutting off long explanations (2.0-5.0s recommended)
-- `VAD_MIN_SPEECH_DURATION`: Filters out very short sounds (0.1-1.0s recommended)  
-- `VAD_CONFIDENCE_THRESHOLD`: Higher values = more sensitive voice detection
+- `VAD_CONFIDENCE`: Voice detection sensitivity (0.7 = balanced, 0.8+ = more sensitive)
+- `VAD_START_SECS`: Prevents false starts from noise (0.2s recommended)  
+- `VAD_MIN_VOLUME`: Filters out quiet background sounds (0.6 recommended)
 
-**Tip**: Start with defaults, then adjust `SILENCE_TIMEOUT` based on your conversation style preference.
+**Tip**: Start with defaults, then adjust `VAD_STOP_SECS` based on your conversation style preference.
 
 ## Usage
 

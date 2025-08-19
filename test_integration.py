@@ -241,9 +241,10 @@ def test_vad_configuration():
             config_content = f.read()
         
         vad_parameters = [
-            "vad_speech_timeout_seconds",
-            "vad_silence_timeout_seconds", 
-            "vad_min_speech_duration",
+            "vad_confidence",
+            "vad_start_secs", 
+            "vad_stop_secs",
+            "vad_min_volume",
             "def validate_vad_config"
         ]
         
@@ -263,9 +264,10 @@ def test_vad_configuration():
             env_content = f.read()
             
         vad_env_vars = [
-            "VAD_SPEECH_TIMEOUT_SECONDS",
-            "VAD_SILENCE_TIMEOUT_SECONDS",
-            "VAD_MIN_SPEECH_DURATION"
+            "VAD_CONFIDENCE",
+            "VAD_START_SECS",
+            "VAD_STOP_SECS",
+            "VAD_MIN_VOLUME"
         ]
         
         missing_env_vars = []
@@ -283,7 +285,7 @@ def test_vad_configuration():
         with open("voice_pipeline.py", "r") as f:
             pipeline_content = f.read()
         
-        if "self.config.vad_silence_timeout_seconds" in pipeline_content:
+        if "self.config.vad_stop_secs" in pipeline_content:
             print("✓ voice_pipeline.py uses configurable VAD timing")
         else:
             print("✗ voice_pipeline.py not using configurable VAD timing")
@@ -300,7 +302,8 @@ def test_vad_configuration():
             return False
             
         print("🎯 VAD configuration upgrade successful!")
-        print("   • LLM will now wait 1.5s (up from 0.5s) before responding")
+        print("   • Using SileroVADAnalyzer with VADParams (correct Pipecat API)")
+        print("   • VAD_STOP_SECS = 1.5s (up from 0.8s default) for longer turn detection")
         print("   • Configurable timing for different conversation styles") 
         print("   • Comprehensive validation and documentation")
         

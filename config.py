@@ -41,10 +41,11 @@ class Settings(BaseSettings):
     call_timeout_seconds: int = Field(300, env="CALL_TIMEOUT_SECONDS")
     vad_confidence_threshold: float = Field(0.8, env="VAD_CONFIDENCE_THRESHOLD")
     
-    # Voice Activity Detection (VAD) Timing Configuration
-    vad_speech_timeout_seconds: float = Field(3.0, env="VAD_SPEECH_TIMEOUT_SECONDS")
-    vad_silence_timeout_seconds: float = Field(1.5, env="VAD_SILENCE_TIMEOUT_SECONDS")
-    vad_min_speech_duration: float = Field(0.3, env="VAD_MIN_SPEECH_DURATION")
+    # Voice Activity Detection (VAD) Configuration - SileroVADAnalyzer with VADParams
+    vad_confidence: float = Field(0.7, env="VAD_CONFIDENCE")
+    vad_start_secs: float = Field(0.2, env="VAD_START_SECS") 
+    vad_stop_secs: float = Field(1.5, env="VAD_STOP_SECS")  # Increased from default 0.8s
+    vad_min_volume: float = Field(0.6, env="VAD_MIN_VOLUME")
     
     audio_format: str = Field("g711_ulaw", env="AUDIO_FORMAT")
     
@@ -70,21 +71,17 @@ class Settings(BaseSettings):
             raise ValueError("No TTS service configured. Please set CARTESIA_API_KEY or ELEVENLABS_API_KEY")
     
     def validate_vad_config(self) -> bool:
-        """Validate VAD timing configuration for reasonable values."""
-        if self.vad_silence_timeout_seconds < 0.1:
-            raise ValueError("VAD_SILENCE_TIMEOUT_SECONDS must be at least 0.1 seconds")
-        if self.vad_silence_timeout_seconds > 10.0:
-            raise ValueError("VAD_SILENCE_TIMEOUT_SECONDS should not exceed 10.0 seconds (would feel unresponsive)")
-        if self.vad_speech_timeout_seconds < 0.5:
-            raise ValueError("VAD_SPEECH_TIMEOUT_SECONDS must be at least 0.5 seconds")
-        if self.vad_speech_timeout_seconds > 30.0:
-            raise ValueError("VAD_SPEECH_TIMEOUT_SECONDS should not exceed 30.0 seconds")
-        if self.vad_min_speech_duration < 0.1:
-            raise ValueError("VAD_MIN_SPEECH_DURATION must be at least 0.1 seconds")
-        if self.vad_min_speech_duration > 2.0:
-            raise ValueError("VAD_MIN_SPEECH_DURATION should not exceed 2.0 seconds")
-        if self.vad_confidence_threshold < 0.1 or self.vad_confidence_threshold > 1.0:
-            raise ValueError("VAD_CONFIDENCE_THRESHOLD must be between 0.1 and 1.0")
+        """Validate VAD configuration for reasonable values (VADParams)."""
+        if self.vad_confidence < 0.1 or self.vad_confidence > 1.0:
+            raise ValueError("VAD_CONFIDENCE must be between 0.1 and 1.0")
+        if self.vad_start_secs < 0.0 or self.vad_start_secs > 2.0:
+            raise ValueError("VAD_START_SECS must be between 0.0 and 2.0 seconds")
+        if self.vad_stop_secs < 0.1:
+            raise ValueError("VAD_STOP_SECS must be at least 0.1 seconds")
+        if self.vad_stop_secs > 10.0:
+            raise ValueError("VAD_STOP_SECS should not exceed 10.0 seconds (would feel unresponsive)")
+        if self.vad_min_volume < 0.0 or self.vad_min_volume > 1.0:
+            raise ValueError("VAD_MIN_VOLUME must be between 0.0 and 1.0")
         
         return True
 

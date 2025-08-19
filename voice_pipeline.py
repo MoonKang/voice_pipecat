@@ -15,12 +15,13 @@ from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineParams, PipelineTask
 from pipecat.processors.aggregators.openai_llm_context import OpenAILLMContext
-from pipecat.processors.aggregators.vad_aggregator import VADAggregator
+from pipecat.audio.vad.silero import SileroVADAnalyzer
+from pipecat.audio.vad.vad_analyzer import VADParams
 from pipecat.services.deepgram import DeepgramSTTService
 from pipecat.services.openai import OpenAILLMService
 from pipecat.services.cartesia import CartesiaTTSService
 from pipecat.services.elevenlabs import ElevenLabsTTSService
-from pipecat.transports.services.fastapi_websocket import FastAPIWebsocketTransport
+from pipecat.transports.network.fastapi_websocket import FastAPIWebsocketTransport, FastAPIWebsocketParams
 from pipecat.serializers.twilio import TwilioFrameSerializer
 
 from config import Settings
@@ -99,18 +100,37 @@ class VoicePipeline:
         try:
             logger.info("Starting voice pipeline")
             
-            # Create Twilio WebSocket transport
-            self.transport = FastAPIWebsocketTransport(
-                websocket=self.websocket,
-                params=PipelineParams(
-                    allow_interruptions=True,
-                    enable_metrics=True,
-                    enable_usage_metrics=True,
-                ),
+            # Create Voice Activity Detection analyzer with configurable timing
+            logger.info(f"Configuring SileroVADAnalyzer with VADParams: "
+                       f"confidence={self.config.vad_confidence}, "
+                       f"start_secs={self.config.vad_start_secs}s, "
+                       f"stop_secs={self.config.vad_stop_secs}s, "
+                       f"min_volume={self.config.vad_min_volume}")
+            
+            vad_params = VADParams(
+                confidence=self.config.vad_confidence,
+                start_secs=self.config.vad_start_secs,
+                stop_secs=self.config.vad_stop_secs,
+                min_volume=self.config.vad_min_volume
+            )
+            
+            vad_analyzer = SileroVADAnalyzer(params=vad_params)
+            
+            # Create Twilio WebSocket transport with VAD analyzer
+            
+            transport_params = FastAPIWebsocketParams(
+                audio_in_enabled=True,
+                audio_out_enabled=True,
+                vad_analyzer=vad_analyzer,
                 serializer=TwilioFrameSerializer(
                     stream_sid="",  # Will be set from first message
                     call_sid=""     # Will be set from first message
                 )
+            )
+            
+            self.transport = FastAPIWebsocketTransport(
+                websocket=self.websocket,
+                params=transport_params
             )
             
             # Create LLM context with system prompt
@@ -121,25 +141,10 @@ class VoicePipeline:
                 }]
             )
             
-            # Create Voice Activity Detection aggregator with configurable timing
-            logger.info(f"Configuring VAD with timing: "
-                       f"confidence={self.config.vad_confidence_threshold}, "
-                       f"speech_timeout={self.config.vad_speech_timeout_seconds}s, "
-                       f"silence_timeout={self.config.vad_silence_timeout_seconds}s, "
-                       f"min_duration={self.config.vad_min_speech_duration}s")
-            
-            vad_aggregator = VADAggregator(
-                vad_confidence_threshold=self.config.vad_confidence_threshold,
-                speech_timeout_seconds=self.config.vad_speech_timeout_seconds,
-                silence_timeout_seconds=self.config.vad_silence_timeout_seconds,
-                min_speech_duration=self.config.vad_min_speech_duration
-            )
-            
             # Build processing pipeline
             pipeline = Pipeline([
                 self.transport.input(),           # Receive audio from Twilio
-                vad_aggregator,                   # Detect voice activity
-                self.stt_service,                 # Convert speech to text
+                self.stt_service,                 # Convert speech to text  
                 llm_context,                      # Maintain conversation context
                 self.llm_service,                 # Generate AI response
                 self.tts_service,                 # Convert response to speech
